@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La Flemmardise</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { border-top: 2px solid #22272a; }
+
+    body {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      line-height: 1.725;
+      color: #22272a;
+      background: #fafafa;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ========== Sidebar ========== */
+    .sidebar {
+      width: 260px;
+      min-width: 260px;
+      background: #f0eeeb;
+      color: #22272a;
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      overflow-y: auto;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    .sidebar h2 {
+      color: #cc2a41;
+      font-size: .85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .sidebar-upload {
+      border: 1px dashed #ccc;
+      border-radius: 6px;
+      padding: .75rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      font-size: .75rem;
+      color: #666;
+    }
+    .sidebar-upload:hover, .sidebar-upload.dragover {
+      border-color: #cc2a41;
+      color: #cc2a41;
+      background: rgba(204,42,65,0.04);
+    }
+    .sidebar-upload input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .sidebar-upload strong { color: #cc2a41; }
+
+    .conv-list {
+      display: flex;
+      flex-direction: column;
+      gap: .35rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .conv-item {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .5rem .6rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all .15s;
+      font-size: .75rem;
+      color: #444;
+      border: 1px solid transparent;
+    }
+    .conv-item:hover { background: #e6e3df; }
+    .conv-item.active {
+      background: rgba(204,42,65,0.12);
+      color: #22272a;
+      border-color: #cc2a41;
+    }
+    .conv-item .conv-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .conv-item .conv-meta {
+      font-size: .6rem;
+      color: #777;
+      white-space: nowrap;
+    }
+    .conv-item .conv-delete {
+      opacity: 0;
+      color: #777;
+      cursor: pointer;
+      font-size: .8rem;
+      padding: 0 .2rem;
+      transition: all .15s;
+    }
+    .conv-item:hover .conv-delete { opacity: 1; }
+    .conv-item .conv-delete:hover { color: #cc2a41; }
+
+    /* ========== Main content ========== */
+    .main {
+      flex: 1;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+      min-width: 0;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px dashed #666;
+    }
+    header h1 {
+      color: #cc2a41;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: .25rem;
+    }
+    header p {
+      color: #666;
+      font-size: .85rem;
+      font-weight: 200;
+    }
+
+    /* ========== Speaker rename panel ========== */
+    .speaker-panel {
+      display: none;
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      background: #fff;
+      border: 1px solid #e1e1e1;
+      border-radius: 6px;
+    }
+    .speaker-panel.visible { display: block; }
+    .speaker-panel h3 {
+      font-size: .8rem;
+      color: rgba(86,124,119,0.8);
+      margin-bottom: .6rem;
+      font-weight: 700;
+    }
+    .speaker-row {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin-bottom: .4rem;
+    }
+    .speaker-row .speaker-id {
+      font-size: .7rem;
+      color: #999;
+      min-width: 90px;
+    }
+    .speaker-row input {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .8rem;
+      padding: .3rem .5rem;
+      border: 1px solid #e1e1e1;
+      border-radius: 4px;
+      background: #fafafa;
+      color: #22272a;
+      outline: none;
+      flex: 1;
+      transition: border-color .2s;
+    }
+    .speaker-row input:focus { border-color: #cc2a41; }
+    .speaker-toggle {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      padding: .3rem .6rem;
+      border: 1px solid #e1e1e1;
+      border-radius: 4px;
+      background: #fafafa;
+      color: #666;
+      cursor: pointer;
+      transition: all .2s;
+      margin-bottom: 1.5rem;
+    }
+    .speaker-toggle:hover { border-color: #cc2a41; color: #cc2a41; }
+
+    .speaker-save {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      padding: .35rem .8rem;
+      border: 1px solid rgba(86,124,119,0.8);
+      border-radius: 4px;
+      background: rgba(86,124,119,0.8);
+      color: #fff;
+      cursor: pointer;
+      transition: all .2s;
+      margin-top: .6rem;
+    }
+    .speaker-save:hover { background: rgba(86,124,119,1); }
+    .speaker-save.saved {
+      background: #fafafa;
+      color: rgba(86,124,119,0.8);
+      pointer-events: none;
+    }
+
+    /* ========== Controls ========== */
+    .controls {
+      display: flex;
+      gap: .75rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .controls input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .8rem;
+      padding: .5rem .75rem;
+      border: 1px solid #666;
+      border-radius: 4px;
+      background: #fff;
+      color: #22272a;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .controls input[type="text"]:focus { border-color: #cc2a41; }
+    .controls input[type="text"]::placeholder { color: #999; }
+
+    .filter-btns {
+      display: flex;
+      gap: .4rem;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .75rem;
+      padding: .4rem .75rem;
+      border: 1px solid #666;
+      border-radius: 4px;
+      background: #fafafa;
+      color: #22272a;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .filter-btn:hover { background: #e1e1e1; }
+    .filter-btn.active { background: #22272a; color: #fafafa; border-color: #22272a; }
+
+    /* ========== Conversation ========== */
+    .conversation {
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+    }
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+      animation: fadeIn .3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .message.speaker-left { align-self: flex-start; }
+    .message.speaker-right { align-self: flex-end; }
+
+    .message .meta {
+      font-size: .7rem;
+      color: #666;
+      margin-bottom: .2rem;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+    }
+    .message.speaker-right .meta { flex-direction: row-reverse; }
+    .meta .name { font-weight: 700; }
+    .message.speaker-left .meta .name { color: #cc2a41; }
+    .message.speaker-right .meta .name { color: rgba(86,124,119,0.8); }
+
+    .bubble {
+      padding: .75rem 1rem;
+      border-radius: 12px;
+      font-size: .875rem;
+      line-height: 1.6;
+      position: relative;
+      word-wrap: break-word;
+    }
+    .message.speaker-left .bubble {
+      background: #fff;
+      border: 1px solid #e1e1e1;
+      border-left: 3px solid #cc2a41;
+      border-radius: 4px 12px 12px 4px;
+    }
+    .message.speaker-right .bubble {
+      background: rgba(86,124,119,0.08);
+      border: 1px solid rgba(86,124,119,0.2);
+      border-right: 3px solid rgba(86,124,119,0.8);
+      border-radius: 12px 4px 4px 12px;
+    }
+    .bubble .timestamp {
+      display: inline-block;
+      font-size: .65rem;
+      color: #999;
+      margin-top: .4rem;
+    }
+    .message.hidden { display: none; }
+
+    mark {
+      background: rgba(204,42,65,0.15);
+      color: #cc2a41;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px dashed #666;
+      text-align: center;
+      color: #999;
+      font-size: .75rem;
+    }
+
+    /* ========== Mobile ========== */
+    .sidebar-toggle {
+      display: none;
+      position: fixed;
+      bottom: 1rem;
+      left: 1rem;
+      z-index: 100;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: #e6e3df;
+      color: #cc2a41;
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: -280px;
+        top: 0;
+        z-index: 99;
+        width: 280px;
+        transition: left .3s;
+        box-shadow: 2px 0 12px rgba(0,0,0,.3);
+      }
+      .sidebar.open { left: 0; }
+      .sidebar-toggle { display: flex; align-items: center; justify-content: center; }
+      .main { padding: 1.5rem 1rem; }
+      .message { max-width: 92%; }
+      .bubble { font-size: .8rem; padding: .6rem .75rem; }
+      header h1 { font-size: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <h2>Conversations</h2>
+
+  <div class="sidebar-upload" id="sidebarUpload">
+    <input type="file" id="fileInput" accept=".txt" multiple>
+    <strong>+ Charger</strong> un fichier .txt
+  </div>
+
+  <div class="conv-list" id="convList"></div>
+</aside>
+
+<button class="sidebar-toggle" id="sidebarToggle">&#9776;</button>
+
+<!-- Main -->
+<div class="main">
+  <header>
+    <h1>La Flemmardise</h1>
+    <p>Visualisez vos transcriptions diarisees sous forme de conversation</p>
+  </header>
+
+  <button class="speaker-toggle" id="speakerToggle">Renommer les locuteurs</button>
+  <div class="speaker-panel" id="speakerPanel">
+    <h3>Locuteurs</h3>
+    <div id="speakerRows"></div>
+    <button class="speaker-save" id="speakerSave">Enregistrer</button>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Rechercher dans la conversation...">
+    <div class="filter-btns" id="filterBtns"></div>
+  </div>
+
+  <div class="conversation" id="conversation"></div>
+
+  <footer>
+    Transcription automatique via WhisperX &mdash; Diarisation via pyannote.audio
+  </footer>
+</div>
+
+<script>
+// ============================================================
+// Dummy conversation
+// ============================================================
+const DEMO_ID = "__demo__";
+const DEMO_CONV = {
+  id: DEMO_ID,
+  name: "Demo",
+  data: [
+    { s: "SPEAKER_00", t0: 0, t1: 0, txt: "Bienvenue sur La Flemmardise ! Ce site permet de visualiser des transcriptions diarisees (avec identification des locuteurs) sous forme de conversation." },
+    { s: "SPEAKER_01", t0: 0, t1: 0, txt: "Pour commencer, cliquez sur \"+ Charger\" dans le panneau de gauche pour importer un fichier .txt de transcription." },
+    { s: "SPEAKER_00", t0: 0, t1: 0, txt: "Le fichier doit etre au format genere par WhisperX, c'est-a-dire avec des blocs comme :\n\n[SPEAKER_00] (1.5s - 8.7s)\n  Texte du locuteur..." },
+    { s: "SPEAKER_01", t0: 0, t1: 0, txt: "Chaque conversation chargee apparait dans le menu a gauche. Vous pouvez en charger plusieurs et naviguer entre elles." },
+    { s: "SPEAKER_00", t0: 0, t1: 0, txt: "Utilisez le bouton \"Renommer les locuteurs\" pour remplacer SPEAKER_00, SPEAKER_01, etc. par de vrais noms." },
+    { s: "SPEAKER_01", t0: 0, t1: 0, txt: "Les boutons de filtre permettent d'afficher un seul locuteur, et la barre de recherche filtre en temps reel avec surlignage." },
+    { s: "SPEAKER_00", t0: 0, t1: 0, txt: "Essayez avec votre propre fichier transcript.txt !" }
+  ],
+  speakers: { "SPEAKER_00": { name: "Guide", side: "left" }, "SPEAKER_01": { name: "Assistant", side: "right" } }
+};
+
+// ============================================================
+// State
+// ============================================================
+let conversations = [DEMO_CONV];
+let activeConvId = DEMO_ID;
+let activeFilter = "all";
+
+function getActiveConv() {
+  return conversations.find(c => c.id === activeConvId) || DEMO_CONV;
+}
+
+// ============================================================
+// Parser
+// ============================================================
+function parseTranscript(text) {
+  const lines = text.split("\n");
+  const segments = [];
+  let current = null;
+
+  for (const line of lines) {
+    const headerMatch = line.match(/^\[(\w+)\]\s*\((\d+(?:\.\d+)?)s\s*-\s*(\d+(?:\.\d+)?)s\)/);
+    if (headerMatch) {
+      if (current) segments.push(current);
+      current = { s: headerMatch[1], t0: parseFloat(headerMatch[2]), t1: parseFloat(headerMatch[3]), txt: "" };
+      continue;
+    }
+    const contMatch = line.match(/^\s+\((\d+(?:\.\d+)?)s\s*-\s*(\d+(?:\.\d+)?)s\)/);
+    if (contMatch && current) { current.t1 = parseFloat(contMatch[2]); continue; }
+    const textMatch = line.match(/^\s{2}(.+)/);
+    if (textMatch && current) {
+      const t = textMatch[1].trim();
+      if (t) current.txt += (current.txt ? " " : "") + t;
+    }
+  }
+  if (current) segments.push(current);
+
+  const merged = [];
+  for (const seg of segments) {
+    if (merged.length && merged[merged.length - 1].s === seg.s) {
+      const last = merged[merged.length - 1];
+      last.txt += " " + seg.txt;
+      last.t1 = seg.t1;
+    } else {
+      merged.push({ ...seg });
+    }
+  }
+  return merged;
+}
+
+function buildSpeakers(data) {
+  const ids = [...new Set(data.map(d => d.s))];
+  const sp = {};
+  ids.forEach((id, i) => {
+    sp[id] = { name: id.replace("_", " "), side: i % 2 === 0 ? "left" : "right" };
+  });
+  return sp;
+}
+
+// ============================================================
+// Sidebar rendering
+// ============================================================
+function renderSidebar() {
+  const list = document.getElementById("convList");
+  list.innerHTML = "";
+
+  conversations.forEach(conv => {
+    const el = document.createElement("div");
+    el.className = "conv-item" + (conv.id === activeConvId ? " active" : "");
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "conv-name";
+    nameSpan.textContent = conv.name;
+
+    const metaSpan = document.createElement("span");
+    metaSpan.className = "conv-meta";
+    metaSpan.textContent = conv.data.length + " msg";
+
+    el.appendChild(nameSpan);
+    el.appendChild(metaSpan);
+
+    if (conv.id !== DEMO_ID) {
+      const del = document.createElement("span");
+      del.className = "conv-delete";
+      del.textContent = "\u00d7";
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        conversations = conversations.filter(c => c.id !== conv.id);
+        if (activeConvId === conv.id) {
+          activeConvId = conversations[0].id;
+        }
+        saveState();
+        renderSidebar();
+        switchTo(activeConvId);
+      });
+      el.appendChild(del);
+    }
+
+    el.addEventListener("click", () => switchTo(conv.id));
+    list.appendChild(el);
+  });
+}
+
+function switchTo(id) {
+  activeConvId = id;
+  activeFilter = "all";
+  saveState();
+  renderSidebar();
+  buildSpeakerPanel();
+  buildFilters();
+  document.getElementById("search").value = "";
+  render("all", "");
+  // Close sidebar on mobile
+  document.getElementById("sidebar").classList.remove("open");
+}
+
+// ============================================================
+// Speaker rename panel
+// ============================================================
+function buildSpeakerPanel() {
+  const conv = getActiveConv();
+  const rows = document.getElementById("speakerRows");
+  rows.innerHTML = "";
+
+  for (const [id, sp] of Object.entries(conv.speakers)) {
+    const row = document.createElement("div");
+    row.className = "speaker-row";
+
+    const label = document.createElement("span");
+    label.className = "speaker-id";
+    label.textContent = id;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = sp.name;
+    input.placeholder = id;
+    input.addEventListener("input", () => {
+      sp.name = input.value || id.replace("_", " ");
+      // Mark save button as unsaved
+      const saveBtn = document.getElementById("speakerSave");
+      saveBtn.textContent = "Enregistrer";
+      saveBtn.classList.remove("saved");
+    });
+
+    row.appendChild(label);
+    row.appendChild(input);
+    rows.appendChild(row);
+  }
+}
+
+document.getElementById("speakerToggle").addEventListener("click", () => {
+  const panel = document.getElementById("speakerPanel");
+  panel.classList.toggle("visible");
+  if (panel.classList.contains("visible")) {
+    const saveBtn = document.getElementById("speakerSave");
+    saveBtn.textContent = "Enregistrer";
+    saveBtn.classList.remove("saved");
+  }
+});
+
+document.getElementById("speakerSave").addEventListener("click", () => {
+  saveState();
+  buildFilters();
+  render(activeFilter, document.getElementById("search").value);
+  const saveBtn = document.getElementById("speakerSave");
+  saveBtn.textContent = "Enregistre !";
+  saveBtn.classList.add("saved");
+  setTimeout(() => {
+    document.getElementById("speakerPanel").classList.remove("visible");
+  }, 800);
+});
+
+// ============================================================
+// Filter buttons
+// ============================================================
+function buildFilters() {
+  const conv = getActiveConv();
+  const container = document.getElementById("filterBtns");
+  container.innerHTML = "";
+
+  const allBtn = document.createElement("button");
+  allBtn.className = "filter-btn" + (activeFilter === "all" ? " active" : "");
+  allBtn.textContent = "Tous";
+  allBtn.dataset.filter = "all";
+  container.appendChild(allBtn);
+
+  for (const [id, sp] of Object.entries(conv.speakers)) {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn" + (activeFilter === id ? " active" : "");
+    btn.textContent = sp.name;
+    btn.dataset.filter = id;
+    container.appendChild(btn);
+  }
+
+  container.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      container.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      render(activeFilter, document.getElementById("search").value);
+    });
+  });
+}
+
+// ============================================================
+// Render conversation
+// ============================================================
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ":" + String(sec).padStart(2, "0");
+}
+
+function escapeHtml(t) {
+  const d = document.createElement("div");
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+function render(filter, query) {
+  const conv = getActiveConv();
+  const el = document.getElementById("conversation");
+  el.innerHTML = "";
+
+  conv.data.forEach(msg => {
+    const sp = conv.speakers[msg.s];
+    if (!sp) return;
+
+    const msgEl = document.createElement("div");
+    msgEl.className = "message speaker-" + sp.side;
+
+    if (filter !== "all" && msg.s !== filter) msgEl.classList.add("hidden");
+
+    let txt = escapeHtml(msg.txt);
+    if (query) {
+      const re = new RegExp("(" + query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+      if (!re.test(msg.txt)) msgEl.classList.add("hidden");
+      txt = txt.replace(re, "<mark>$1</mark>");
+    }
+    txt = txt.replace(/\n/g, "<br>");
+
+    const hasTime = msg.t0 > 0 || msg.t1 > 0;
+    const timeStr = hasTime ? fmtTime(msg.t0) : "";
+    const rangeStr = hasTime ? '<span class="timestamp">' + fmtTime(msg.t0) + " \u2013 " + fmtTime(msg.t1) + "</span>" : "";
+
+    msgEl.innerHTML =
+      '<div class="meta"><span class="name">' + escapeHtml(sp.name) + "</span>" +
+      (timeStr ? "<span>" + timeStr + "</span>" : "") + "</div>" +
+      '<div class="bubble">' + txt + rangeStr + "</div>";
+
+    el.appendChild(msgEl);
+  });
+}
+
+// ============================================================
+// File upload
+// ============================================================
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const parsed = parseTranscript(e.target.result);
+    if (parsed.length === 0) return;
+
+    const id = "conv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const name = file.name.replace(/\.txt$/i, "");
+    const conv = { id, name, data: parsed, speakers: buildSpeakers(parsed) };
+
+    conversations.push(conv);
+    saveState();
+    switchTo(id);
+  };
+  reader.readAsText(file);
+}
+
+const fileInput = document.getElementById("fileInput");
+const sidebarUpload = document.getElementById("sidebarUpload");
+
+fileInput.addEventListener("change", (e) => {
+  for (const file of e.target.files) loadFile(file);
+  fileInput.value = "";
+});
+
+sidebarUpload.addEventListener("dragover", (e) => { e.preventDefault(); sidebarUpload.classList.add("dragover"); });
+sidebarUpload.addEventListener("dragleave", () => sidebarUpload.classList.remove("dragover"));
+sidebarUpload.addEventListener("drop", (e) => {
+  e.preventDefault();
+  sidebarUpload.classList.remove("dragover");
+  for (const file of e.dataTransfer.files) loadFile(file);
+});
+
+// ============================================================
+// Mobile sidebar toggle
+// ============================================================
+document.getElementById("sidebarToggle").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.toggle("open");
+});
+
+// ============================================================
+// LocalStorage persistence
+// ============================================================
+function saveState() {
+  const toSave = conversations.filter(c => c.id !== DEMO_ID);
+  try { localStorage.setItem("tv_convs", JSON.stringify(toSave)); } catch(e) {}
+  try { localStorage.setItem("tv_active", activeConvId); } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem("tv_convs");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.length) conversations = [DEMO_CONV, ...parsed];
+    }
+    const savedActive = localStorage.getItem("tv_active");
+    if (savedActive && conversations.find(c => c.id === savedActive)) {
+      activeConvId = savedActive;
+    }
+  } catch(e) {}
+}
+
+// ============================================================
+// Search
+// ============================================================
+let debounce;
+document.getElementById("search").addEventListener("input", (e) => {
+  clearTimeout(debounce);
+  debounce = setTimeout(() => render(activeFilter, e.target.value), 200);
+});
+
+// ============================================================
+// Init
+// ============================================================
+loadState();
+renderSidebar();
+buildSpeakerPanel();
+buildFilters();
+render("all", "");
+</script>
+</body>
+</html>
